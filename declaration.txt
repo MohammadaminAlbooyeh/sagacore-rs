@@ -1,0 +1,21 @@
+Font Usage:
+- Figtree: Used for all heading text (h1-h6)
+- Nunito Sans: Used for all body text, labels, and UI elements
+
+Icon Declarations:
+- All icons sourced from Material Design Icons (https://fonts.google.com/icons)
+- [List specific icons used here]
+
+Photo Declarations:
+- No stock photography used in this submission
+- All visual elements are original designs
+
+Marvel Project URL:
+- [Add Marvel project URL here]
+
+Design System:
+- Topcoder Design System (June 2026) used as foundation
+- All components follow system specifications unless noted
+
+Notes:
+- [Add any additional notes here]
