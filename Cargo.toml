@@ -1,0 +1,39 @@
+[package]
+name = "sagacore"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Saga pattern orchestration for distributed transactions across microservices"
+repository = "https://github.com/MohammadaminAlbooyeh/sagacore"
+readme = "README.md"
+keywords = ["saga", "microservices", "distributed-transactions", "rollback", "orchestration"]
+categories = ["asynchronous", "rust-patterns"]
+
+[dependencies]
+tokio = { version = "1", features = ["sync", "time", "rt-multi-thread"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+chrono = { version = "0.4", features = ["serde"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["v4", "serde"] }
+async-trait = "0.1"
+
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "json"], optional = true }
+reqwest = { version = "0.12", features = ["json"], optional = true }
+
+[features]
+default = ["memory"]
+memory = []
+postgres = ["dep:sqlx"]
+http = ["dep:reqwest"]
+full = ["postgres", "http"]
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+testcontainers = "0.20"
+criterion = "0.5"
+
+[[bench]]
+name = "saga_throughput"
+harness = false
