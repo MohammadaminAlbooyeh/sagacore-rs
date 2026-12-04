@@ -7,21 +7,24 @@
 
 use sagacore::state::{PostgresStateStore, SagaProgress, SagaStateStore, SagaStatus};
 use sqlx::PgPool;
-use testcontainers::core::WaitFor;
+use testcontainers::core::{logs::LogSource, wait::LogWaitStrategy, WaitFor};
 use testcontainers::runners::AsyncRunner;
 use testcontainers::{GenericImage, ImageExt};
 
 async fn start_postgres() -> (testcontainers::ContainerAsync<GenericImage>, PgPool) {
+    // The postgres entrypoint logs "database system is ready to accept
+    // connections" once for the throwaway `initdb` bootstrap process and
+    // again for the real server that actually accepts connections;
+    // waiting for only the first occurrence races a client against a
+    // server that isn't listening yet.
+    let ready_twice = LogWaitStrategy::new(
+        LogSource::StdErr,
+        "database system is ready to accept connections",
+    )
+    .with_times(2);
+
     let image = GenericImage::new("postgres", "16-alpine")
-        .with_wait_for(
-            WaitFor::message_on_stderr("database system is ready to accept connections")
-                // The postgres entrypoint logs this message once for the
-                // throwaway `initdb` bootstrap server and again for the
-                // real server that actually accepts connections; waiting
-                // for only the first occurrence races a client against a
-                // server that isn't listening yet.
-                .with_times(2),
-        )
+        .with_wait_for(WaitFor::log(ready_twice))
         .with_env_var("POSTGRES_PASSWORD", "postgres")
         .with_env_var("POSTGRES_DB", "sagacore_test");
 
