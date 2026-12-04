@@ -8,6 +8,19 @@ When a business transaction spans several independent microservices — each wit
 
 This is especially relevant for fintech systems (payments, inventory, order processing) where you need both correctness and a clear audit trail of what happened and when.
 
+```mermaid
+flowchart LR
+    Start([Start saga]) --> S1[Reserve Inventory]
+    S1 -- ok --> S2[Charge Payment]
+    S2 -- ok --> S3[Ship Order]
+    S3 -- ok --> Done([Saga complete])
+
+    S2 -- fails --> C1[Compensate: Release Inventory]
+    S3 -- fails --> C2[Compensate: Refund Payment]
+    C2 --> C1
+    C1 --> Failed([Saga rolled back])
+```
+
 ## Features
 
 - **Type-checked steps** — each `SagaStep` is generic over its input/output types, checked at compile time.
@@ -16,6 +29,20 @@ This is especially relevant for fintech systems (payments, inventory, order proc
 - **Audit log** — every step execution, timing, and outcome is recorded for later reconstruction.
 - **Retry policy** — per-step retries with backoff for transient failures.
 - **Pluggable state store** — in-memory for tests, Postgres for production (`postgres` feature).
+
+## Installation
+
+```sh
+cargo add sagacore
+```
+
+To enable the Postgres-backed state store or HTTP step helpers:
+
+```sh
+cargo add sagacore --features postgres
+cargo add sagacore --features http
+cargo add sagacore --features full
+```
 
 ## Quick start
 
