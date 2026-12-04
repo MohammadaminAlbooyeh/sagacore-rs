@@ -6,7 +6,7 @@ license = "MIT OR Apache-2.0"
 description = "Saga pattern orchestration for distributed transactions across microservices"
 repository = "https://github.com/MohammadaminAlbooyeh/sagacore-rs"
 readme = "README.md"
-keywords = ["saga", "microservices", "distributed-transactions", "rollback", "orchestration"]
+keywords = ["saga", "microservices", "distributed", "rollback", "orchestration"]
 categories = ["asynchronous", "rust-patterns"]
 
 [dependencies]
