@@ -1,1 +1,0 @@
-"""VoxText - Text to Speech conversion package."""
