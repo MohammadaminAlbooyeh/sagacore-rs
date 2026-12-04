@@ -1,5 +1,9 @@
 # sagacore
 
+[![crates.io](https://img.shields.io/crates/v/sagacore.svg)](https://crates.io/crates/sagacore)
+[![docs.rs](https://docs.rs/sagacore/badge.svg)](https://docs.rs/sagacore)
+[![license](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](#license)
+
 A Saga pattern orchestration library for distributed transactions across microservices, written in Rust.
 
 ## Why
@@ -47,20 +51,22 @@ cargo add sagacore --features full
 ## Quick start
 
 ```rust
-use sagacore::{SagaBuilder, SagaStep};
+use sagacore::{SagaBuilder, SagaExecutor, SagaStep};
+use sagacore::state::MemoryStateStore;
 
-// define steps implementing SagaStep, then:
-let saga = SagaBuilder::new()
+// define steps implementing SagaStep (each with an Input, Output and Error type,
+// an execute(), and a compensate() for rollback), then:
+let saga = SagaBuilder::new("order_payment_saga")
     .step(ReserveInventory)
     .step(ChargePayment)
     .step(ShipOrder)
     .build();
 
-let executor = sagacore::SagaExecutor::new(saga, sagacore::state::MemoryStateStore::new());
-executor.run(order_input).await?;
+let executor = SagaExecutor::new(saga, MemoryStateStore::new());
+let shipment = executor.run::<_, Shipment>(order_input).await?;
 ```
 
-See `examples/order_payment_saga.rs` for a complete walkthrough, and `examples/crash_recovery_demo.rs` for a demonstration of resuming a saga after a simulated crash.
+See `examples/order_payment_saga.rs` for a complete walkthrough, `examples/crash_recovery_demo.rs` for a demonstration of resuming a saga after a simulated crash, and `examples/multi_service_http_saga.rs` for steps that call out to HTTP services (`http` feature).
 
 ## Feature flags
 
@@ -70,6 +76,20 @@ See `examples/order_payment_saga.rs` for a complete walkthrough, and `examples/c
 | `postgres` | Durable Postgres-backed state store             |
 | `http`     | HTTP step helpers via `reqwest`                 |
 | `full`     | Enables `postgres` and `http`                   |
+
+## Testing
+
+```sh
+# unit + integration tests (excludes the Postgres container test)
+cargo test --features http
+
+# full test suite, requires Docker for the Postgres testcontainer
+cargo test --all-features
+```
+
+## Contributing
+
+Issues and pull requests are welcome at [github.com/MohammadaminAlbooyeh/sagacore-rs](https://github.com/MohammadaminAlbooyeh/sagacore-rs). Please run `cargo fmt` and `cargo clippy --all-targets --all-features` before submitting.
 
 ## License
 
