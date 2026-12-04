@@ -13,9 +13,15 @@ use testcontainers::{GenericImage, ImageExt};
 
 async fn start_postgres() -> (testcontainers::ContainerAsync<GenericImage>, PgPool) {
     let image = GenericImage::new("postgres", "16-alpine")
-        .with_wait_for(WaitFor::message_on_stderr(
-            "database system is ready to accept connections",
-        ))
+        .with_wait_for(
+            WaitFor::message_on_stderr("database system is ready to accept connections")
+                // The postgres entrypoint logs this message once for the
+                // throwaway `initdb` bootstrap server and again for the
+                // real server that actually accepts connections; waiting
+                // for only the first occurrence races a client against a
+                // server that isn't listening yet.
+                .with_times(2),
+        )
         .with_env_var("POSTGRES_PASSWORD", "postgres")
         .with_env_var("POSTGRES_DB", "sagacore_test");
 
