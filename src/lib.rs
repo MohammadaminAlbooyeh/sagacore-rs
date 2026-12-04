@@ -2,7 +2,7 @@
 //! business transactions across independent microservices, running
 //! compensating (rollback) actions in reverse order if any step fails.
 //!
-//! See the crate [README](https://github.com/MohammadaminAlbooyeh/sagacore)
+//! See the crate [README](https://github.com/MohammadaminAlbooyeh/sagacore-rs)
 //! for an overview, and `examples/` for complete walkthroughs.
 
 pub mod audit;
