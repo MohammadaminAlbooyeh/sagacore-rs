@@ -4,8 +4,8 @@
 //! Run with: cargo run --example order_payment_saga
 
 use async_trait::async_trait;
-use sagacore::{SagaBuilder, SagaExecutor, SagaStep};
 use sagacore::state::MemoryStateStore;
+use sagacore::{SagaBuilder, SagaExecutor, SagaStep};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -52,7 +52,10 @@ impl SagaStep for ReserveInventory {
     }
 
     async fn execute(&self, order: OrderRequest) -> Result<Reservation, DemoError> {
-        println!("reserving {} x {} for order {}", order.quantity, order.sku, order.order_id);
+        println!(
+            "reserving {} x {} for order {}",
+            order.quantity, order.sku, order.order_id
+        );
         Ok(Reservation {
             reservation_id: format!("resv-{}", order.order_id),
             order,

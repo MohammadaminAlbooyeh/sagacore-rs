@@ -16,8 +16,14 @@ use serde_json::Value;
 #[async_trait]
 pub(crate) trait ErasedStep: Send + Sync {
     fn name(&self) -> &str;
-    async fn execute(&self, input: Value) -> Result<Value, Box<dyn std::error::Error + Send + Sync>>;
-    async fn compensate(&self, output: Value) -> Result<(), Box<dyn std::error::Error + Send + Sync>>;
+    async fn execute(
+        &self,
+        input: Value,
+    ) -> Result<Value, Box<dyn std::error::Error + Send + Sync>>;
+    async fn compensate(
+        &self,
+        output: Value,
+    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>>;
 }
 
 pub(crate) struct ErasedStepAdapter<S>(pub S);
@@ -33,7 +39,10 @@ where
         self.0.name()
     }
 
-    async fn execute(&self, input: Value) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
+    async fn execute(
+        &self,
+        input: Value,
+    ) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
         let typed_input: S::Input = serde_json::from_value(input)?;
         let output = self
             .0
@@ -43,9 +52,15 @@ where
         Ok(serde_json::to_value(output)?)
     }
 
-    async fn compensate(&self, output: Value) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    async fn compensate(
+        &self,
+        output: Value,
+    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let typed_output: S::Output = serde_json::from_value(output)?;
-        self.0.compensate(typed_output).await.map_err(|e| Box::new(e) as _)
+        self.0
+            .compensate(typed_output)
+            .await
+            .map_err(|e| Box::new(e) as _)
     }
 }
 

@@ -48,7 +48,10 @@ async fn resumes_persisted_progress_after_simulated_crash() {
     // The saga completed, so a fresh recovery scan should find nothing
     // left in an incomplete state to resume.
     let recovery = Recovery::new(&executor);
-    let resumed = recovery.resume_all().await.expect("recovery scan should succeed");
+    let resumed = recovery
+        .resume_all()
+        .await
+        .expect("recovery scan should succeed");
     assert_eq!(resumed, 0);
 }
 

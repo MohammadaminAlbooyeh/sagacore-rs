@@ -98,7 +98,8 @@ impl SagaStateStore for PostgresStateStore {
     }
 
     async fn mark_needs_intervention(&self, saga_id: Uuid) -> Result<(), StateStoreError> {
-        self.set_status(saga_id, SagaStatus::NeedsIntervention).await
+        self.set_status(saga_id, SagaStatus::NeedsIntervention)
+            .await
     }
 }
 

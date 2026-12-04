@@ -46,18 +46,8 @@ impl<Store: SagaStateStore> SagaExecutor<Store> {
         O: DeserializeOwned,
     {
         let saga_id = Uuid::new_v4();
-        let input_value = serde_json::to_value(input).map_err(crate::error::StateStoreError::from)?;
-        self.run_from(saga_id, input_value).await
-    }
-
-    /// Resume (or start) a saga instance with a known id. Used both for a
-    /// fresh run and by [`crate::recovery`] when resuming after a crash.
-    pub(crate) async fn run_from<O>(&self, saga_id: Uuid, input: Value) -> SagaResult<O>
-    where
-        O: DeserializeOwned,
-    {
-        let mut stack = CompensationStack::new();
-        let mut current = input.clone();
+        let input_value =
+            serde_json::to_value(input).map_err(crate::error::StateStoreError::from)?;
 
         self.store
             .save_progress(&SagaProgress {
@@ -66,11 +56,35 @@ impl<Store: SagaStateStore> SagaExecutor<Store> {
                 status: SagaStatus::Running,
                 next_step_index: 0,
                 completed: Vec::new(),
-                last_input: input,
+                last_input: input_value.clone(),
             })
             .await?;
 
-        for (index, step) in self.saga.steps.iter().enumerate() {
+        self.run_from(saga_id, 0, Vec::new(), input_value).await
+    }
+
+    /// Resume (or start) a saga instance with a known id, beginning at
+    /// `start_index` with `completed` already-finished steps restored onto
+    /// the compensation stack. Used both for a fresh run (`start_index`
+    /// `0`, `completed` empty) and by [`crate::recovery`] when resuming
+    /// after a crash from persisted progress.
+    pub(crate) async fn run_from<O>(
+        &self,
+        saga_id: Uuid,
+        start_index: usize,
+        completed: Vec<crate::compensation::CompletedStep>,
+        input: Value,
+    ) -> SagaResult<O>
+    where
+        O: DeserializeOwned,
+    {
+        let mut stack = CompensationStack::new();
+        for step in completed {
+            stack.push(step.step_index, step.step_name, step.output);
+        }
+        let mut current = input;
+
+        for (index, step) in self.saga.steps.iter().enumerate().skip(start_index) {
             self.audit.record_start(saga_id, step.name(), index);
 
             let result = self
@@ -96,7 +110,8 @@ impl<Store: SagaStateStore> SagaExecutor<Store> {
                         .await?;
                 }
                 Err(source) => {
-                    self.audit.record_failure(saga_id, step.name(), index, source.as_ref());
+                    self.audit
+                        .record_failure(saga_id, step.name(), index, source.as_ref());
 
                     self.store
                         .save_progress(&SagaProgress {
@@ -126,16 +141,27 @@ impl<Store: SagaStateStore> SagaExecutor<Store> {
     /// Walk the compensation stack in reverse, running each completed
     /// step's compensating action. If a compensation itself fails, the
     /// saga is left in a state that needs operator attention.
-    pub(crate) async fn compensate(&self, saga_id: Uuid, stack: &mut CompensationStack) -> SagaResult<()> {
+    pub(crate) async fn compensate(
+        &self,
+        saga_id: Uuid,
+        stack: &mut CompensationStack,
+    ) -> SagaResult<()> {
         while let Some(completed) = stack.pop() {
             let step = &self.saga.steps[completed.step_index];
 
-            self.audit
-                .record_compensation_start(saga_id, &completed.step_name, completed.step_index);
+            self.audit.record_compensation_start(
+                saga_id,
+                &completed.step_name,
+                completed.step_index,
+            );
 
             if let Err(source) = step.compensate(completed.output).await {
-                self.audit
-                    .record_compensation_failure(saga_id, &completed.step_name, completed.step_index, source.as_ref());
+                self.audit.record_compensation_failure(
+                    saga_id,
+                    &completed.step_name,
+                    completed.step_index,
+                    source.as_ref(),
+                );
 
                 self.store.mark_needs_intervention(saga_id).await?;
 
@@ -146,8 +172,11 @@ impl<Store: SagaStateStore> SagaExecutor<Store> {
                 });
             }
 
-            self.audit
-                .record_compensation_success(saga_id, &completed.step_name, completed.step_index);
+            self.audit.record_compensation_success(
+                saga_id,
+                &completed.step_name,
+                completed.step_index,
+            );
         }
 
         self.store.mark_compensated(saga_id).await?;

@@ -12,7 +12,7 @@ mod demo {
     use thiserror::Error;
 
     #[derive(Debug, Error)]
-    enum HttpStepError {
+    pub enum HttpStepError {
         #[error("http request failed: {0}")]
         Request(#[from] reqwest::Error),
         #[error("service returned error status: {0}")]
@@ -69,7 +69,10 @@ mod demo {
         async fn compensate(&self, receipt: PaymentReceipt) -> Result<(), HttpStepError> {
             let response = self
                 .client
-                .post(format!("{}/charges/{}/refund", self.base_url, receipt.transaction_id))
+                .post(format!(
+                    "{}/charges/{}/refund",
+                    self.base_url, receipt.transaction_id
+                ))
                 .send()
                 .await?;
 

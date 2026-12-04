@@ -13,27 +13,38 @@ use testcontainers::{GenericImage, ImageExt};
 
 async fn start_postgres() -> (testcontainers::ContainerAsync<GenericImage>, PgPool) {
     let image = GenericImage::new("postgres", "16-alpine")
-        .with_wait_for(WaitFor::message_on_stderr("database system is ready to accept connections"))
+        .with_wait_for(WaitFor::message_on_stderr(
+            "database system is ready to accept connections",
+        ))
         .with_env_var("POSTGRES_PASSWORD", "postgres")
         .with_env_var("POSTGRES_DB", "sagacore_test");
 
-    let container = image.start().await.expect("failed to start postgres container");
+    let container = image
+        .start()
+        .await
+        .expect("failed to start postgres container");
     let port = container
         .get_host_port_ipv4(5432)
         .await
         .expect("failed to get mapped port");
 
     let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/sagacore_test");
-    let pool = PgPool::connect(&url).await.expect("failed to connect to postgres");
+    let pool = PgPool::connect(&url)
+        .await
+        .expect("failed to connect to postgres");
 
-    sqlx::query(include_str!("../migrations/postgres/0001_create_saga_instances.sql"))
-        .execute(&pool)
-        .await
-        .expect("failed to run migration 0001");
-    sqlx::query(include_str!("../migrations/postgres/0002_create_saga_steps.sql"))
-        .execute(&pool)
-        .await
-        .expect("failed to run migration 0002");
+    sqlx::query(include_str!(
+        "../migrations/postgres/0001_create_saga_instances.sql"
+    ))
+    .execute(&pool)
+    .await
+    .expect("failed to run migration 0001");
+    sqlx::query(include_str!(
+        "../migrations/postgres/0002_create_saga_steps.sql"
+    ))
+    .execute(&pool)
+    .await
+    .expect("failed to run migration 0002");
 
     (container, pool)
 }
@@ -52,7 +63,10 @@ async fn saves_and_loads_progress_round_trip() {
         last_input: serde_json::json!({"order_id": "order-1"}),
     };
 
-    store.save_progress(&progress).await.expect("save_progress failed");
+    store
+        .save_progress(&progress)
+        .await
+        .expect("save_progress failed");
 
     let loaded = store
         .load_progress(progress.saga_id)

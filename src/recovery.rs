@@ -37,13 +37,19 @@ impl<'a, Store: SagaStateStore> Recovery<'a, Store> {
                 }
                 self.executor.compensate(progress.saga_id, &mut stack).await
             }
-            SagaStatus::Running => {
-                self.executor
-                    .run_from::<serde_json::Value>(progress.saga_id, progress.last_input)
-                    .await
-                    .map(|_| ())
+            SagaStatus::Running => self
+                .executor
+                .run_from::<serde_json::Value>(
+                    progress.saga_id,
+                    progress.next_step_index,
+                    progress.completed,
+                    progress.last_input,
+                )
+                .await
+                .map(|_| ()),
+            SagaStatus::Completed | SagaStatus::Compensated | SagaStatus::NeedsIntervention => {
+                Ok(())
             }
-            SagaStatus::Completed | SagaStatus::Compensated | SagaStatus::NeedsIntervention => Ok(()),
         }
     }
 }
